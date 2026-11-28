@@ -1,0 +1,3315 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kapsul Masa — Time Capsule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #090b10;
+      --glass-bg: rgba(255, 255, 255, 0.035);
+      --glass-bg-hover: rgba(255, 255, 255, 0.065);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-border-focus: rgba(255, 255, 255, 0.28);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #ffffff;
+      --accent-text: #090b10;
+      --success: #34d399;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --telegram: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(115px);
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.42;
+    }
+    .orb-1 {
+      width: 400px;
+      height: 400px;
+      background: #1e293b;
+      top: -110px;
+      left: -90px;
+    }
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: #18181b;
+      bottom: -90px;
+      right: -70px;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+    .icon-sm {
+      width: 15px;
+      height: 15px;
+    }
+    .icon-lg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===================================================================== */
+    /* SKRIN PEMUATAN (LOADING SCREEN 20 SAAT)                               */
+    /* ===================================================================== */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-base);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      transition: opacity 0.6s ease;
+    }
+
+    .splash-box {
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .hourglass-spin {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulseHourglass 2.5s infinite ease-in-out;
+    }
+
+    @keyframes pulseHourglass {
+      0%, 100% { transform: scale(1) rotate(0deg); border-color: rgba(255,255,255,0.1); }
+      50% { transform: scale(1.06) rotate(180deg); border-color: rgba(255,255,255,0.3); }
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
+
+    .splash-status {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      min-height: 1.2rem;
+    }
+
+    /* ===================================================================== */
+    /* SKRIN PILIHAN BAHASA AWAL                                             */
+    /* ===================================================================== */
+    .lang-screen {
+      width: 100%;
+      max-width: 400px;
+      padding: 2.25rem;
+      text-align: center;
+      display: none;
+    }
+
+    .lang-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-top: 1.5rem;
+    }
+
+    .lang-card-btn {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1.35rem 1rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .lang-card-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--glass-border-focus);
+      transform: translateY(-2px);
+    }
+
+    .lang-code-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    /* Sepanduk Pengumuman Global */
+    .global-banner {
+      width: 100%;
+      max-width: 1040px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+      padding: 0.75rem 1.25rem;
+      border-radius: 14px;
+      margin-bottom: 1.25rem;
+      display: none;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.83rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Skrin Log Masuk */
+    .auth-wrapper {
+      width: 100%;
+      max-width: 420px;
+      padding: 2.25rem;
+      display: none;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .brand-title h1 {
+      font-size: 1.12rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0.55rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .field {
+      margin-bottom: 1.05rem;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.42rem;
+      font-weight: 500;
+    }
+
+    .input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-box .icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="datetime-local"],
+    textarea {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.74rem 0.9rem;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .input-box input {
+      padding-left: 2.35rem;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--glass-border-focus);
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .code-textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      min-height: 105px;
+      word-break: break-all;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.1rem;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-glass {
+      background: var(--glass-bg);
+      border-color: var(--glass-border);
+      color: var(--text-primary);
+    }
+
+    .btn-glass:hover:not(:disabled) {
+      background: var(--glass-bg-hover);
+      border-color: var(--glass-border-focus);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0.45rem;
+      border-radius: 8px;
+    }
+
+    .btn-danger-ghost:hover {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.15rem 0;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+    }
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--glass-border);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.78rem;
+      margin-bottom: 0.85rem;
+      display: none;
+    }
+
+    .helper-link {
+      color: var(--telegram);
+      text-decoration: none;
+      font-size: 0.74rem;
+    }
+    .helper-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Kawasan Muat Naik Gambar & Suara */
+    .upload-zone {
+      border: 1px dashed var(--glass-border);
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px;
+      padding: 0.8rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      color: var(--text-secondary);
+      font-size: 0.81rem;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--glass-border-focus);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+    }
+
+    .preview-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-img-btn {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(9, 11, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .remove-img-btn:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* Perakam Suara */
+    .voice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem;
+    }
+
+    .voice-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: none;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .audio-preview-wrap {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.55rem;
+    }
+
+    .audio-preview-wrap audio {
+      width: 100%;
+      height: 34px;
+      border-radius: 8px;
+      filter: invert(0.92) hue-rotate(180deg);
+    }
+
+    /* Suis Bakar Sendiri */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.72rem 0.9rem;
+      cursor: pointer;
+    }
+
+    .toggle-info {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .toggle-info span {
+      font-size: 0.81rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .toggle-info small {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 15px;
+      width: 15px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--danger);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(17px);
+    }
+
+    /* Kapsul Berantai Banner */
+    .chain-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border-focus);
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 1rem;
+      font-size: 0.78rem;
+    }
+
+    /* Aplikasi Utama & Admin */
+    .app-wrapper {
+      width: 100%;
+      max-width: 1040px;
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      color: var(--telegram);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      margin-left: 0.4rem;
+    }
+
+    /* Bar Statistik Pengguna */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .stats-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      padding: 1.15rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      padding: 1.65rem;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.15rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .view-switcher {
+      display: flex;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0.35rem 0.7rem;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .view-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .archive-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      padding: 0.28rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--glass-border-focus);
+      color: var(--text-primary);
+    }
+
+    /* Kad Kapsul */
+    .capsule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .capsule-card {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1.15rem;
+      transition: border-color 0.2s;
+    }
+
+    .capsule-card.ready {
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .chain-ref {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 2px solid var(--text-secondary);
+      padding: 0.25rem 0.6rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 0.55rem;
+    }
+
+    .cap-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .cap-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .cap-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 0.28rem;
+    }
+
+    .meta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-tag.burn {
+      color: var(--danger);
+    }
+
+    .meta-tag.tg {
+      color: var(--telegram);
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+
+    .badge-status.ready {
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.3);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      padding: 0.65rem;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: center;
+    }
+
+    .timer-cell strong {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-cell span {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .cap-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+    }
+
+    /* Paparan Garis Masa (Timeline) */
+    .timeline-container {
+      position: relative;
+      padding-left: 1.5rem;
+      border-left: 1px solid var(--glass-border);
+      margin-left: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .timeline-year {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.65rem;
+      position: relative;
+    }
+
+    .timeline-year::before {
+      content: "";
+      position: absolute;
+      left: -1.82rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-base);
+    }
+
+    .timeline-node {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border: 1px dashed var(--glass-border);
+      border-radius: 16px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 100;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.85rem;
+    }
+
+    /* Tetapan Profil Modal */
+    .profile-avatar-edit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+
+    .avatar-large {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border-focus);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      font-weight: 600;
+      overflow: hidden;
+    }
+
+    .avatar-large img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .burn-banner {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      color: var(--danger);
+      font-size: 0.76rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      margin-top: 0.85rem;
+    }
+
+    .letter-body {
+      margin: 1rem 0;
+      padding: 1.1rem;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    .soundtrack-embed {
+      margin-bottom: 1rem;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      display: none;
+    }
+
+    .modal-audio {
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .modal-audio audio {
+      width: 100%;
+      height: 38px;
+      filter: invert(0.92) hue-rotate(180deg);
+    }
+
+    .modal-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-gallery img {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      cursor: zoom-in;
+      transition: transform 0.2s;
+    }
+
+    .modal-gallery img:hover {
+      transform: scale(1.02);
+    }
+
+    .sync-box {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      color: var(--text-secondary);
+      font-family: monospace;
+      font-size: 0.74rem;
+      word-break: break-all;
+      margin: 0.85rem 0;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    /* Lightbox */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      z-index: 200;
+      cursor: zoom-out;
+    }
+
+    .lightbox-overlay.open {
+      display: flex;
+    }
+
+    .lightbox-overlay img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Jadual Admin */
+    .admin-table-wrap {
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.8rem 0.75rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill-sm {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid var(--glass-border);
+    }
+    .status-pill-sm.active {
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.3);
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .status-pill-sm.blocked {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.3);
+      background: rgba(248, 113, 113, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <!-- 1. SKRIN PEMUATAN (LOADING SCREEN 20 SAAT) -->
+  <div id="splashScreen" class="splash-overlay">
+    <div class="splash-box">
+      <div class="hourglass-spin">
+        <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></svg>
+      </div>
+      <div>
+        <h2 style="font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em;">Kapsul Masa • Time Capsule</h2>
+        <p class="splash-status" id="splashStatusText" style="margin-top: 0.35rem;">Menyediakan ruang masa anda...</p>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="splashProgressFill"></div>
+      </div>
+      <span id="splashPercentText" style="font-size: 0.74rem; color: var(--text-muted); font-variant-numeric: tabular-nums;">0%</span>
+    </div>
+  </div>
+
+  <!-- 2. SKRIN PILIHAN BAHASA (SELEPAS LOADING) -->
+  <div id="langSelectScreen" class="glass lang-screen">
+    <div class="brand-icon" style="margin: 0 auto 1rem auto;">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+    </div>
+    <h2 style="font-size: 1.1rem; font-weight: 600;">Pilih Bahasa / Choose Language</h2>
+    <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.35rem;">
+      Notifikasi Telegram anda juga akan dihantar mengikut bahasa pilihan ini.
+    </p>
+
+    <div class="lang-grid">
+      <button type="button" class="lang-card-btn" onclick="selectInitialLanguage('ms')">
+        <span class="lang-code-tag">BM</span>
+        <strong style="font-size: 0.95rem;">Bahasa Melayu</strong>
+        <span style="font-size: 0.72rem; color: var(--text-muted);">Antaramuka & Telegram</span>
+      </button>
+
+      <button type="button" class="lang-card-btn" onclick="selectInitialLanguage('en')">
+        <span class="lang-code-tag">EN</span>
+        <strong style="font-size: 0.95rem;">English</strong>
+        <span style="font-size: 0.72rem; color: var(--text-muted);">Interface & Telegram</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SEPANDUK PENGUMUMAN GLOBAL (DARI ADMIN) -->
+  <div id="globalBanner" class="global-banner">
+    <svg class="icon icon-sm" style="color: var(--telegram);" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    <span id="globalBannerText"></span>
+  </div>
+
+  <!-- 3. SKRIN LOG MASUK (KOD SESI / ADMIN KEY) -->
+  <main id="authScreen" class="glass auth-wrapper">
+    <div class="brand-header">
+      <div class="brand-icon">
+        <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></svg>
+      </div>
+      <div class="brand-title">
+        <h1 data-i18n="appName">Kapsul Masa</h1>
+        <p data-i18n="appTagline">Arkib peribadi merentas masa</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabLogin" data-i18n="tabLogin">Log Masuk Sesi</button>
+      <button type="button" class="tab-btn" id="tabRegister" data-i18n="tabRegister">Profil Baharu</button>
+    </div>
+
+    <div id="authError" class="error-msg"></div>
+
+    <!-- Panel 1: Log Masuk Guna Kod Sesi atau Fail Kunci -->
+    <div id="loginPanel">
+      <div class="field">
+        <label for="loginSessionCode" data-i18n="pasteSessionLabel">Tampal Kod Sesi Anda</label>
+        <textarea id="loginSessionCode" class="code-textarea" data-i18n-placeholder="pasteSessionPlaceholder" placeholder="Tampal kod sesi yang disalin sebelum ini..."></textarea>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="loginWithCodeBtn">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+        <span data-i18n="btnOpenArchive">Buka Arkib Dengan Kod Sesi</span>
+      </button>
+
+      <div class="divider" data-i18n="orUploadKey">atau muat naik fail kunci</div>
+
+      <input type="file" id="keyFileInput" accept=".json,.txt" hidden />
+      <button type="button" class="btn btn-glass" style="width: 100%;" id="uploadKeyFileBtn">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 15.01l1.41 1.41L11 14.84V19h2v-4.16l1.59 1.59L16 15.01 12.01 11 8 15.01z"/></svg>
+        <span data-i18n="btnChooseKeyFile">Pilih Fail Kunci (.json)</span>
+      </button>
+    </div>
+
+    <!-- Panel 2: Cipta Profil Baharu -->
+    <form id="registerPanel" style="display: none;">
+      <div class="field">
+        <label for="newProfileName" data-i18n="profileNameLabel">Nama Profil / Pemilik</label>
+        <div class="input-box">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <input type="text" id="newProfileName" data-i18n-placeholder="profileNamePlaceholder" placeholder="Contoh: Amirul" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="regTelegramId">
+          <span data-i18n="tgIdOptionalLabel">Telegram Chat ID (Notifikasi)</span>
+          <a href="https://t.me/userinfobot" target="_blank" class="helper-link" data-i18n="checkIdLink">Semak ID</a>
+        </label>
+        <div class="input-box">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <input type="text" id="regTelegramId" data-i18n-placeholder="tgIdPlaceholder" placeholder="Contoh: 987654321 (Pilihan)" />
+        </div>
+        <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.4;">
+          <span data-i18n="startBotHint">Tekan Start pada Bot Telegram kami supaya notifikasi dapat dihantar:</span>
+          <a id="botLinkRegister" href="#" target="_blank" class="helper-link">Telegram Bot</a>
+        </p>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="registerSubmitBtn">
+        <span data-i18n="btnStartSaving">Mula Simpan Kapsul</span>
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+      </button>
+    </form>
+  </main>
+
+  <!-- 4. PAPARAN UTAMA PENGGUNA -->
+  <section id="appScreen" class="app-wrapper">
+    <header class="glass topbar">
+      <div class="user-pill">
+        <div class="avatar" id="userAvatar">U</div>
+        <div>
+          <div style="font-size: 0.92rem; font-weight: 600; display:flex; align-items:center;">
+            <span id="displayUsername">Pengguna</span>
+            <span id="tgStatusBadge" class="tg-badge" style="display:none;">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              <span data-i18n="tgActiveBadge">Telegram Aktif</span>
+            </span>
+          </div>
+          <div style="font-size: 0.74rem; color: var(--text-muted);" data-i18n="sessionRemembered">Sesi aktif diingati pelayar</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-glass" id="tgSettingsBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <span data-i18n="btnNotifications">Notifikasi</span>
+        </button>
+
+        <button type="button" class="btn btn-glass" id="syncBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+          <span data-i18n="btnCodeAndKey">Kod & Fail Kunci</span>
+        </button>
+
+        <!-- BUTANG SETTINGS BAHARU DI TEPI BUTANG KELUAR -->
+        <button type="button" class="btn btn-glass" id="userSettingsBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          <span data-i18n="btnSettings">Tetapan</span>
+        </button>
+
+        <button type="button" class="btn btn-glass" id="logoutBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          <span data-i18n="btnLogout">Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bar Statistik Ringkas Pengguna -->
+    <div class="stats-strip">
+      <div class="glass stat-card">
+        <div class="stat-label">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27z"/></svg>
+          <span data-i18n="statTotalLabel">Jumlah Kapsul</span>
+        </div>
+        <div class="stat-val" id="statTotal">0</div>
+      </div>
+
+      <div class="glass stat-card">
+        <div class="stat-label">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+          <span data-i18n="statLockedLabel">Masih Terkunci</span>
+        </div>
+        <div class="stat-val" id="statLocked">0</div>
+      </div>
+
+      <div class="glass stat-card">
+        <div class="stat-label" style="color: var(--success);">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+          <span data-i18n="statReadyLabel">Sedia Dibuka</span>
+        </div>
+        <div class="stat-val" id="statReady" style="color: var(--success);">0</div>
+      </div>
+
+      <div class="glass stat-card">
+        <div class="stat-label">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+          <span data-i18n="statChainedLabel">Kapsul Berantai</span>
+        </div>
+        <div class="stat-val" id="statChained">0</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Panel Cipta Kapsul -->
+      <div class="glass panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+            <span id="formPanelHeading" data-i18n="newCapsuleHeading">Kapsul Baharu</span>
+          </div>
+        </div>
+
+        <!-- Penunjuk Kapsul Berantai -->
+        <div class="chain-banner" id="chainBanner">
+          <div style="display:flex; align-items:center; gap:0.4rem;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+            <span><span data-i18n="replyingTo">Membalas:</span> <strong id="chainParentTitle"></strong></span>
+          </div>
+          <button type="button" class="btn-danger-ghost" id="cancelChainBtn" style="padding: 2px 6px; font-size:0.72rem;" data-i18n="btnCancel">Batal</button>
+        </div>
+
+        <form id="capsuleForm">
+          <div class="field">
+            <label for="capTitle" data-i18n="titleLabel">Tajuk</label>
+            <input type="text" id="capTitle" data-i18n-placeholder="titlePlaceholder" placeholder="Contoh: Nota untuk tahun hadapan" required />
+          </div>
+
+          <div class="field">
+            <label for="capMessage" data-i18n="messageLabel">Kandungan Mesej</label>
+            <textarea id="capMessage" data-i18n-placeholder="messagePlaceholder" placeholder="Tulis pesanan atau impian anda..." required></textarea>
+          </div>
+
+          <!-- Soundtrack Embed -->
+          <div class="field">
+            <label for="capSongUrl" data-i18n="soundtrackLabel">Pautan Runut Bunyi / Lagu (Pilihan)</label>
+            <div class="input-box">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+              <input type="url" id="capSongUrl" data-i18n-placeholder="soundtrackPlaceholder" placeholder="Pautan Spotify atau YouTube..." />
+            </div>
+          </div>
+
+          <!-- Rakaman Suara -->
+          <div class="field">
+            <label>
+              <span data-i18n="voiceLabelTitle">Mesej Suara (Pilihan)</span>
+              <span id="voiceTimer" style="color: var(--text-muted); font-size: 0.74rem;" data-i18n="max30Sec">Maks 30 saat</span>
+            </label>
+            <div class="voice-bar">
+              <div class="voice-status">
+                <span class="rec-dot" id="recDot"></span>
+                <span id="voiceLabel" data-i18n="noRecording">Tiada rakaman</span>
+              </div>
+              <div style="display:flex; gap:0.4rem;">
+                <button type="button" class="btn btn-glass" style="padding: 0.4rem 0.75rem; font-size: 0.78rem;" id="recordVoiceBtn">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+                  <span data-i18n="btnRecord">Rakam</span>
+                </button>
+                <button type="button" class="btn btn-danger-ghost" id="clearVoiceBtn" style="display:none;">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="audio-preview-wrap" id="audioPreviewWrap">
+              <audio id="voicePreviewPlayer" controls></audio>
+            </div>
+          </div>
+
+          <!-- Muat Naik Gambar -->
+          <div class="field">
+            <label>
+              <span data-i18n="photoAttachmentLabel">Lampiran Gambar</span>
+              <span id="photoCounter" style="color: var(--text-muted); font-size: 0.74rem;">0 / 5</span>
+            </label>
+            <input type="file" id="capPhotos" accept="image/*" multiple hidden />
+            <div class="upload-zone" id="uploadTrigger">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+              <span data-i18n="choosePhotosHint">Pilih gambar (Maksimum 5 keping)</span>
+            </div>
+            <div class="preview-grid" id="photoPreviewGrid"></div>
+          </div>
+
+          <!-- Tarikh & Masa Buka -->
+          <div class="field">
+            <label for="capDate" data-i18n="unlockDateLabel">Tarikh & Masa Buka</label>
+            <input type="datetime-local" id="capDate" required />
+            <div class="preset-row">
+              <button type="button" class="chip" data-min="1" data-i18n="chip1Min">+1 Minit</button>
+              <button type="button" class="chip" data-days="30" data-i18n="chip1Month">+1 Bulan</button>
+              <button type="button" class="chip" data-days="365" data-i18n="chip1Year">+1 Tahun</button>
+            </div>
+          </div>
+
+          <!-- Pilihan Bakar Sendiri -->
+          <div class="field">
+            <label class="toggle-row" for="burnToggle">
+              <div class="toggle-info">
+                <svg class="icon" style="color: var(--danger);" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
+                <div>
+                  <span data-i18n="burnTitle">Bakar Selepas Dibaca</span>
+                  <small data-i18n="burnSub">Padam automatik selepas dibuka kali pertama</small>
+                </div>
+              </div>
+              <div class="switch">
+                <input type="checkbox" id="burnToggle" />
+                <span class="slider"></span>
+              </div>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="lockCapBtn">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            <span data-i18n="btnLockCapsule">Kunci Kapsul</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Panel Senarai Kapsul & Garis Masa -->
+      <div class="glass panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27z"/></svg>
+            <span><span data-i18n="yourArchiveHeading">Arkib Anda</span> (<span id="capCount">0</span>)</span>
+          </div>
+
+          <div class="view-switcher">
+            <button type="button" class="view-btn active" id="viewGridBtn" data-i18n="viewList">Senarai</button>
+            <button type="button" class="view-btn" id="viewTimelineBtn" data-i18n="viewTimeline">Garis Masa</button>
+          </div>
+        </div>
+
+        <div class="archive-controls" id="archiveFilterBar">
+          <div class="input-box">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Cari tajuk atau isi kapsul..." style="padding-top:0.55rem; padding-bottom:0.55rem; font-size:0.82rem;" />
+          </div>
+
+          <div class="filter-pills">
+            <button type="button" class="filter-btn active" data-filter="all" data-i18n="filterAll">Semua</button>
+            <button type="button" class="filter-btn" data-filter="locked" data-i18n="filterLocked">Terkunci</button>
+            <button type="button" class="filter-btn" data-filter="ready" data-i18n="filterReady">Sedia Dibuka</button>
+          </div>
+        </div>
+
+        <div id="capsuleList" class="capsule-list"></div>
+        <div id="timelineView" class="timeline-container" style="display:none;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD ADMIN KHAS -->
+  <section id="adminScreen" class="app-wrapper">
+    <header class="glass topbar">
+      <div class="user-pill">
+        <div class="avatar" style="background: var(--accent); color: var(--accent-text);">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 0.95rem; font-weight: 600;">Panel Kawalan Admin</div>
+          <div style="font-size: 0.74rem; color: var(--text-muted);">Pemantauan & Pengurusan Sistem</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-glass" id="refreshAdminBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          <span>Segar Semula</span>
+        </button>
+
+        <button type="button" class="btn btn-glass" id="adminLogoutBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          <span>Keluar Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="stats-strip">
+      <div class="glass stat-card">
+        <div class="stat-label">Jumlah Pengguna</div>
+        <div class="stat-val" id="admTotalUsers">0</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-label">Telegram Aktif</div>
+        <div class="stat-val" id="admTgUsers" style="color: var(--telegram);">0</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-label">Jumlah Kapsul Direkod</div>
+        <div class="stat-val" id="admTotalCapsules">0</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-label">Notifikasi Menunggu</div>
+        <div class="stat-val" id="admPendingQueue" style="color: var(--warning);">0</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="glass panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4z"/></svg>
+            <span>Hebahan & Kawalan Sistem</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="admBannerInput">Sepanduk Pengumuman Global</label>
+          <input type="text" id="admBannerInput" placeholder="Kosongkan untuk sembunyi sepanduk..." />
+        </div>
+
+        <div class="field">
+          <label class="toggle-row" for="admMaintToggle">
+            <div class="toggle-info">
+              <svg class="icon" style="color: var(--warning);" viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+              <div>
+                <span>Mod Penyelenggaraan</span>
+                <small>Sekat sementara penciptaan kapsul baharu</small>
+              </div>
+            </div>
+            <div class="switch">
+              <input type="checkbox" id="admMaintToggle" />
+              <span class="slider"></span>
+            </div>
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Simpan Tetapan Sistem</button>
+
+        <div class="divider">Siaran Mesej Telegram</div>
+
+        <div class="field">
+          <label for="admBroadcastText">Mesej ke Semua Pengguna Telegram</label>
+          <textarea id="admBroadcastText" placeholder="Tulis pengumuman yang akan dihantar oleh Bot Telegram..."></textarea>
+        </div>
+
+        <button type="button" class="btn btn-glass" style="width:100%;" id="sendBroadcastBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <span>Hantar Siaran Telegram</span>
+        </button>
+      </div>
+
+      <div class="glass panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            <span>Log Pengguna (<span id="admUserListCount">0</span>)</span>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pengguna</th>
+                <th>Kapsul</th>
+                <th>Telegram</th>
+                <th>Aktif Terakhir</th>
+                <th>Status</th>
+                <th>Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="admUsersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL TETAPAN PROFIL & BAHASA (USER SETTINGS) -->
+  <div class="modal-overlay" id="userSettingsModal">
+    <div class="glass modal-card" style="max-width: 420px;">
+      <h2 style="font-size: 1.05rem; font-weight: 600;" data-i18n="settingsModalTitle">Tetapan Profil</h2>
+      <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.3rem;" data-i18n="settingsModalSub">
+        Tukar gambar profil atau bahasa antaramuka & notifikasi Telegram anda.
+      </p>
+
+      <div class="profile-avatar-edit">
+        <div class="avatar-large" id="settingsAvatarPreview">U</div>
+        <input type="file" id="avatarFileInput" accept="image/*" hidden />
+        <div style="display:flex; gap:0.5rem;">
+          <button type="button" class="btn btn-glass" style="padding:0.45rem 0.85rem; font-size:0.78rem;" id="changeAvatarBtn" data-i18n="btnChangePhoto">
+            Tukar Gambar
+          </button>
+          <button type="button" class="btn btn-danger-ghost" style="font-size:0.78rem;" id="removeAvatarBtn" data-i18n="btnRemovePhoto">
+            Padam
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="languageSettingLabel">Bahasa Pilihan / Language</label>
+        <div class="tabs" style="margin-bottom: 0;">
+          <button type="button" class="tab-btn" id="setLangMsBtn">Bahasa Melayu</button>
+          <button type="button" class="tab-btn" id="setLangEnBtn">English</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" style="margin-top: 1.25rem;" id="closeUserSettingsModal" data-i18n="btnDone">Selesai</button>
+    </div>
+  </div>
+
+  <!-- MODAL BACA KAPSUL -->
+  <div class="modal-overlay" id="readModal">
+    <div class="glass modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge-status ready">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
+          <span data-i18n="capsuleUnlockedBadge">Kapsul Dibuka</span>
+        </span>
+      </div>
+
+      <div class="burn-banner" id="burnWarningBanner">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
+        <span data-i18n="burnWarningText">Amaran: Kapsul ini akan dipadam secara kekal sebaik sahaja anda menutup paparan ini.</span>
+      </div>
+
+      <h2 id="readTitle" style="font-size: 1.15rem; font-weight: 600; margin-top: 0.85rem;">Tajuk</h2>
+      <p id="readMeta" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.25rem;"></p>
+      
+      <div class="letter-body" id="readBody"></div>
+      <div class="soundtrack-embed" id="readSoundtrackWrap"></div>
+      <div class="modal-audio" id="readAudioWrap">
+        <audio id="readAudioPlayer" controls></audio>
+      </div>
+      <div class="modal-gallery" id="readGallery"></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem;">
+        <button type="button" class="btn btn-glass" id="replyChainBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+          <span data-i18n="btnReplyLetter">Balas Surat Ini</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="closeReadModal" data-i18n="btnClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TETAPAN TELEGRAM -->
+  <div class="modal-overlay" id="tgModal">
+    <div class="glass modal-card">
+      <h2 style="font-size: 1.05rem; font-weight: 600;" data-i18n="tgModalTitle">Notifikasi Telegram</h2>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.35rem; line-height: 1.55;" data-i18n="tgModalDesc">
+        Masukkan Telegram Chat ID anda untuk menerima mesej secara automatik apabila kapsul anda sedia dibuka.
+      </p>
+
+      <div class="field" style="margin-top: 1rem;">
+        <label for="modalTelegramInput">
+          <span>Telegram Chat ID</span>
+          <a href="https://t.me/userinfobot" target="_blank" class="helper-link" data-i18n="getIdBotLink">Dapatkan di @userinfobot</a>
+        </label>
+        <div class="input-box">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <input type="text" id="modalTelegramInput" placeholder="Contoh: 987654321" />
+        </div>
+      </div>
+
+      <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.5;">
+        <span data-i18n="startBotModalHint">Penting: Buka Bot Telegram kami dan tekan Start sekali sebelum mengunci kapsul:</span>
+        <a id="botLinkModal" href="#" target="_blank" class="helper-link">Telegram Bot</a>
+      </p>
+
+      <button type="button" class="btn btn-primary" id="saveTgBtn" data-i18n="btnSaveSettings">Simpan Tetapan</button>
+      <button type="button" class="btn btn-glass" style="width: 100%; margin-top: 0.6rem;" id="closeTgModal" data-i18n="btnCancel">Batal</button>
+    </div>
+  </div>
+
+  <!-- MODAL KOD SESI & FAIL KUNCI -->
+  <div class="modal-overlay" id="syncModal">
+    <div class="glass modal-card">
+      <h2 style="font-size: 1.05rem; font-weight: 600;" data-i18n="syncModalTitle">Kod Sesi & Fail Kunci</h2>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.35rem; line-height: 1.5;" data-i18n="syncModalDesc">
+        Gunakan Kod Sesi atau Fail Kunci di bawah untuk log masuk ke profil dan semua kapsul anda di telefon lain.
+      </p>
+
+      <div class="sync-box" id="syncCodeOutput"></div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
+        <button type="button" class="btn btn-primary" id="copySyncBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span data-i18n="btnCopyCode">Salin Kod</span>
+        </button>
+
+        <button type="button" class="btn btn-glass" id="downloadKeyBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          <span data-i18n="btnKeyFile">Fail Kunci</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-glass" style="width: 100%; margin-top: 0.65rem;" id="closeSyncModal" data-i18n="btnClose">Tutup</button>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox-overlay" id="lightboxOverlay">
+    <img id="lightboxImg" src="" alt="Paparan Penuh" />
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI BACKEND (GANTI DENGAN PAUTAN SEBENAR ANDA SEBELUM DEPLOY)
+    // =========================================================================
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzGggFxLRaeCxt5X3ZDzmC76KvwERdYuqubO54R0SgI8cJJMy9jw8vJ4hzltPKrLn-7Lw/exec';
+    const TELEGRAM_BOT_LINK = 'https://t.me/timecapsulebysempurnakanfann_bot';
+    // =========================================================================
+
+    const SESSION_DATA_KEY = 'km_active_session_v5';
+    const ADMIN_SESSION_KEY = 'km_admin_session_key';
+    const LANG_PREF_KEY = 'km_user_lang_pref';
+    const MAX_PHOTOS = 5;
+    const MAX_RECORD_SECONDS = 30;
+
+    // KAMUS DWIBAHASA (BAHASA MELAYU & ENGLISH)
+    const I18N = {
+      ms: {
+        appName: 'Kapsul Masa',
+        appTagline: 'Arkib peribadi merentas masa',
+        tabLogin: 'Log Masuk Sesi',
+        tabRegister: 'Profil Baharu',
+        pasteSessionLabel: 'Tampal Kod Sesi Anda',
+        pasteSessionPlaceholder: 'Tampal kod sesi yang disalin sebelum ini...',
+        btnOpenArchive: 'Buka Arkib Dengan Kod Sesi',
+        orUploadKey: 'atau muat naik fail kunci',
+        btnChooseKeyFile: 'Pilih Fail Kunci (.json)',
+        profileNameLabel: 'Nama Profil / Pemilik',
+        profileNamePlaceholder: 'Contoh: Amirul',
+        tgIdOptionalLabel: 'Telegram Chat ID (Notifikasi)',
+        checkIdLink: 'Semak ID',
+        tgIdPlaceholder: 'Contoh: 987654321 (Pilihan)',
+        startBotHint: 'Tekan Start pada Bot Telegram kami supaya notifikasi dapat dihantar:',
+        btnStartSaving: 'Mula Simpan Kapsul',
+        tgActiveBadge: 'Telegram Aktif',
+        sessionRemembered: 'Sesi aktif diingati pelayar',
+        btnNotifications: 'Notifikasi',
+        btnCodeAndKey: 'Kod & Fail Kunci',
+        btnSettings: 'Tetapan',
+        btnLogout: 'Keluar',
+        statTotalLabel: 'Jumlah Kapsul',
+        statLockedLabel: 'Masih Terkunci',
+        statReadyLabel: 'Sedia Dibuka',
+        statChainedLabel: 'Kapsul Berantai',
+        newCapsuleHeading: 'Kapsul Baharu',
+        chainedCapsuleHeading: 'Kapsul Susulan (Berantai)',
+        replyingTo: 'Membalas:',
+        btnCancel: 'Batal',
+        titleLabel: 'Tajuk',
+        titlePlaceholder: 'Contoh: Nota untuk tahun hadapan',
+        messageLabel: 'Kandungan Mesej',
+        messagePlaceholder: 'Tulis pesanan atau impian anda...',
+        soundtrackLabel: 'Pautan Runut Bunyi / Lagu (Pilihan)',
+        soundtrackPlaceholder: 'Pautan Spotify atau YouTube...',
+        voiceLabelTitle: 'Mesej Suara (Pilihan)',
+        max30Sec: 'Maks 30 saat',
+        noRecording: 'Tiada rakaman',
+        btnRecord: 'Rakam',
+        btnStop: 'Henti',
+        photoAttachmentLabel: 'Lampiran Gambar',
+        choosePhotosHint: 'Pilih gambar (Maksimum 5 keping)',
+        unlockDateLabel: 'Tarikh & Masa Buka',
+        chip1Min: '+1 Minit',
+        chip1Month: '+1 Bulan',
+        chip1Year: '+1 Tahun',
+        burnTitle: 'Bakar Selepas Dibaca',
+        burnSub: 'Padam automatik selepas dibuka kali pertama',
+        btnLockCapsule: 'Kunci Kapsul',
+        btnLocking: 'Mengunci...',
+        yourArchiveHeading: 'Arkib Anda',
+        viewList: 'Senarai',
+        viewTimeline: 'Garis Masa',
+        searchPlaceholder: 'Cari tajuk atau isi kapsul...',
+        filterAll: 'Semua',
+        filterLocked: 'Terkunci',
+        filterReady: 'Sedia Dibuka',
+        settingsModalTitle: 'Tetapan Profil',
+        settingsModalSub: 'Tukar gambar profil atau bahasa antaramuka & notifikasi Telegram anda.',
+        btnChangePhoto: 'Tukar Gambar',
+        btnRemovePhoto: 'Padam',
+        languageSettingLabel: 'Bahasa Pilihan / Language',
+        btnDone: 'Selesai',
+        capsuleUnlockedBadge: 'Kapsul Dibuka',
+        burnWarningText: 'Amaran: Kapsul ini akan dipadam secara kekal sebaik sahaja anda menutup paparan ini.',
+        btnReplyLetter: 'Balas Surat Ini',
+        btnClose: 'Tutup',
+        tgModalTitle: 'Notifikasi Telegram',
+        tgModalDesc: 'Masukkan Telegram Chat ID anda untuk menerima mesej secara automatik apabila kapsul anda sedia dibuka.',
+        getIdBotLink: 'Dapatkan di @userinfobot',
+        startBotModalHint: 'Penting: Buka Bot Telegram kami dan tekan Start sekali sebelum mengunci kapsul:',
+        btnSaveSettings: 'Simpan Tetapan',
+        syncModalTitle: 'Kod Sesi & Fail Kunci',
+        syncModalDesc: 'Gunakan Kod Sesi atau Fail Kunci di bawah untuk log masuk ke profil dan semua kapsul anda di telefon lain.',
+        btnCopyCode: 'Salin Kod',
+        btnCopied: 'Disalin!',
+        btnKeyFile: 'Fail Kunci',
+        statusReady: 'Sedia',
+        statusLocked: 'Terkunci',
+        btnOpenCap: 'Buka Kapsul',
+        btnOpenShort: 'Buka',
+        emptyCapsules: 'Tiada kapsul ditemui.',
+        emptyTimeline: 'Tiada kapsul dalam garis masa.',
+        yearPrefix: 'Tahun',
+        createdOn: 'Dicipta pada',
+        unlocksOn: 'Buka:',
+        followUpTo: 'Susulan kepada:',
+        dayShort: 'Hari',
+        hourShort: 'Jam',
+        minShort: 'Minit',
+        secShort: 'Saat'
+      },
+      en: {
+        appName: 'Time Capsule',
+        appTagline: 'Personal archive across time',
+        tabLogin: 'Session Login',
+        tabRegister: 'New Profile',
+        pasteSessionLabel: 'Paste Your Session Code',
+        pasteSessionPlaceholder: 'Paste your previously copied session code...',
+        btnOpenArchive: 'Open Archive With Session Code',
+        orUploadKey: 'or upload key file',
+        btnChooseKeyFile: 'Choose Key File (.json)',
+        profileNameLabel: 'Profile / Owner Name',
+        profileNamePlaceholder: 'Example: Alex',
+        tgIdOptionalLabel: 'Telegram Chat ID (Notifications)',
+        checkIdLink: 'Check ID',
+        tgIdPlaceholder: 'Example: 987654321 (Optional)',
+        startBotHint: 'Press Start on our Telegram Bot so notifications can be delivered:',
+        btnStartSaving: 'Start Saving Capsules',
+        tgActiveBadge: 'Telegram Active',
+        sessionRemembered: 'Active session remembered by browser',
+        btnNotifications: 'Notifications',
+        btnCodeAndKey: 'Code & Key File',
+        btnSettings: 'Settings',
+        btnLogout: 'Log Out',
+        statTotalLabel: 'Total Capsules',
+        statLockedLabel: 'Still Locked',
+        statReadyLabel: 'Ready to Open',
+        statChainedLabel: 'Chained Capsules',
+        newCapsuleHeading: 'New Capsule',
+        chainedCapsuleHeading: 'Follow-Up Capsule (Chained)',
+        replyingTo: 'Replying to:',
+        btnCancel: 'Cancel',
+        titleLabel: 'Title',
+        titlePlaceholder: 'Example: Note for next year',
+        messageLabel: 'Message Content',
+        messagePlaceholder: 'Write your message or dreams...',
+        soundtrackLabel: 'Soundtrack / Song Link (Optional)',
+        soundtrackPlaceholder: 'Spotify or YouTube link...',
+        voiceLabelTitle: 'Voice Message (Optional)',
+        max30Sec: 'Max 30 sec',
+        noRecording: 'No recording',
+        btnRecord: 'Record',
+        btnStop: 'Stop',
+        photoAttachmentLabel: 'Photo Attachments',
+        choosePhotosHint: 'Choose photos (Maximum 5 photos)',
+        unlockDateLabel: 'Unlock Date & Time',
+        chip1Min: '+1 Min',
+        chip1Month: '+1 Month',
+        chip1Year: '+1 Year',
+        burnTitle: 'Burn After Reading',
+        burnSub: 'Automatically delete after first viewing',
+        btnLockCapsule: 'Lock Capsule',
+        btnLocking: 'Locking...',
+        yourArchiveHeading: 'Your Archive',
+        viewList: 'List',
+        viewTimeline: 'Timeline',
+        searchPlaceholder: 'Search capsule title or content...',
+        filterAll: 'All',
+        filterLocked: 'Locked',
+        filterReady: 'Ready',
+        settingsModalTitle: 'Profile Settings',
+        settingsModalSub: 'Change your profile picture or interface & Telegram notification language.',
+        btnChangePhoto: 'Change Photo',
+        btnRemovePhoto: 'Remove',
+        languageSettingLabel: 'Preferred Language / Bahasa',
+        btnDone: 'Done',
+        capsuleUnlockedBadge: 'Capsule Unlocked',
+        burnWarningText: 'Warning: This capsule will be permanently deleted once you close this view.',
+        btnReplyLetter: 'Reply to This Letter',
+        btnClose: 'Close',
+        tgModalTitle: 'Telegram Notifications',
+        tgModalDesc: 'Enter your Telegram Chat ID to receive an automatic message when your capsule is ready.',
+        getIdBotLink: 'Get it at @userinfobot',
+        startBotModalHint: 'Important: Open our Telegram Bot and press Start once before locking a capsule:',
+        btnSaveSettings: 'Save Settings',
+        syncModalTitle: 'Session Code & Key File',
+        syncModalDesc: 'Use the Session Code or Key File below to log into your profile and capsules on another device.',
+        btnCopyCode: 'Copy Code',
+        btnCopied: 'Copied!',
+        btnKeyFile: 'Key File',
+        statusReady: 'Ready',
+        statusLocked: 'Locked',
+        btnOpenCap: 'Open Capsule',
+        btnOpenShort: 'Open',
+        emptyCapsules: 'No capsules found.',
+        emptyTimeline: 'No capsules in timeline.',
+        yearPrefix: 'Year',
+        createdOn: 'Created on',
+        unlocksOn: 'Unlocks:',
+        followUpTo: 'Follow-up to:',
+        dayShort: 'Days',
+        hourShort: 'Hrs',
+        minShort: 'Min',
+        secShort: 'Sec'
+      }
+    };
+
+    document.getElementById('botLinkRegister').href = TELEGRAM_BOT_LINK;
+    document.getElementById('botLinkModal').href = TELEGRAM_BOT_LINK;
+
+    let activeSession = JSON.parse(localStorage.getItem(SESSION_DATA_KEY) || 'null');
+    let activeAdminKey = sessionStorage.getItem(ADMIN_SESSION_KEY) || null;
+    let currentLang = (activeSession && activeSession.lang) || localStorage.getItem(LANG_PREF_KEY) || null;
+    let siteSettings = { banner: '', maintenance: false };
+
+    let selectedPhotos = [];
+    let recordedAudioBase64 = null;
+    let currentFilter = 'all';
+    let currentView = 'grid';
+    let searchQuery = '';
+    let activeBurnCapsuleId = null;
+    let currentReadingCapsule = null;
+    let chainParentCapsule = null;
+
+    const splashScreen = document.getElementById('splashScreen');
+    const langSelectScreen = document.getElementById('langSelectScreen');
+    const authScreen = document.getElementById('authScreen');
+    const appScreen = document.getElementById('appScreen');
+    const adminScreen = document.getElementById('adminScreen');
+    const authError = document.getElementById('authError');
+
+    function t(key) {
+      const lang = currentLang === 'en' ? 'en' : 'ms';
+      return (I18N[lang] && I18N[lang][key]) || key;
+    }
+
+    function applyTranslations() {
+      const lang = currentLang === 'en' ? 'en' : 'ms';
+      document.documentElement.lang = lang;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (I18N[lang][key]) el.placeholder = I18N[lang][key];
+      });
+
+      if (activeSession) {
+        renderCapsules();
+        if (currentView === 'timeline') renderTimeline();
+      }
+    }
+
+    // =========================================================================
+    // 1. LOGIK LOADING SCREEN 20 SAAT
+    // =========================================================================
+    function startSplashLoader() {
+      const durationMs = 20000; // 20 saat
+      const intervalMs = 100;
+      const totalSteps = durationMs / intervalMs;
+      let step = 0;
+
+      const fillEl = document.getElementById('splashProgressFill');
+      const pctEl = document.getElementById('splashPercentText');
+      const statusEl = document.getElementById('splashStatusText');
+
+      const messages = [
+        'Menyediakan ruang masa anda... / Preparing your time vault...',
+        'Menyambung ke pelayan arkib... / Connecting to archive server...',
+        'Menyusun garis masa kenangan... / Organizing memory timeline...',
+        'Hampir sedia... / Almost ready...'
+      ];
+
+      const timer = setInterval(() => {
+        step++;
+        const pct = Math.min(100, Math.round((step / totalSteps) * 100));
+        fillEl.style.width = pct + '%';
+        pctEl.textContent = pct + '%';
+
+        if (pct < 30) statusEl.textContent = messages[0];
+        else if (pct < 65) statusEl.textContent = messages[1];
+        else if (pct < 90) statusEl.textContent = messages[2];
+        else statusEl.textContent = messages[3];
+
+        if (step >= totalSteps) {
+          clearInterval(timer);
+          splashScreen.style.opacity = '0';
+          setTimeout(() => {
+            splashScreen.style.display = 'none';
+            onSplashComplete();
+          }, 600);
+        }
+      }, intervalMs);
+    }
+
+    function onSplashComplete() {
+      fetchGlobalSettings();
+      if (activeAdminKey) {
+        loadAdminData();
+        return;
+      }
+      if (activeSession) {
+        currentLang = activeSession.lang || currentLang || 'ms';
+        initApp();
+        return;
+      }
+      // Jika pengguna baharu / belum memilih bahasa, papar pilihan Bahasa Melayu / English
+      if (!currentLang) {
+        langSelectScreen.style.display = 'block';
+      } else {
+        applyTranslations();
+        authScreen.style.display = 'block';
+      }
+    }
+
+    window.selectInitialLanguage = function(lang) {
+      currentLang = lang;
+      localStorage.setItem(LANG_PREF_KEY, lang);
+      langSelectScreen.style.display = 'none';
+      applyTranslations();
+      authScreen.style.display = 'block';
+    };
+
+    // Semak Pengumuman & Status Penyelenggaraan dari Backend
+    async function fetchGlobalSettings() {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('LETAKKAN_WEB_APP_URL')) return;
+      try {
+        const res = await fetch(GAS_WEB_APP_URL);
+        const data = await res.json();
+        if (data && data.settings) {
+          siteSettings = data.settings;
+          applyGlobalSettings();
+        }
+      } catch (e) {
+        console.warn('Tidak dapat memuatkan tetapan global.');
+      }
+    }
+
+    function applyGlobalSettings() {
+      const bannerEl = document.getElementById('globalBanner');
+      if (siteSettings.banner) {
+        document.getElementById('globalBannerText').textContent = siteSettings.banner;
+        bannerEl.style.display = 'flex';
+      } else {
+        bannerEl.style.display = 'none';
+      }
+
+      const lockBtn = document.getElementById('lockCapBtn');
+      if (siteSettings.maintenance) {
+        lockBtn.disabled = true;
+        lockBtn.querySelector('span').textContent = currentLang === 'en' ? 'Maintenance Mode Active' : 'Mod Penyelenggaraan Aktif';
+      } else {
+        lockBtn.disabled = false;
+        lockBtn.querySelector('span').textContent = t('btnLockCapsule');
+      }
+    }
+
+    // Rekod Log Pengguna ke Google Apps Script
+    async function syncUserAnalytics() {
+      if (!activeSession || !GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('LETAKKAN_WEB_APP_URL')) return;
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'track_user',
+            username: activeSession.username,
+            chatId: activeSession.telegramChatId || '',
+            lang: activeSession.lang || currentLang || 'ms',
+            capsuleCount: activeSession.capsules.length
+          })
+        });
+        const data = await res.json();
+        if (data && data.status === 'blocked') {
+          alert(currentLang === 'en' ? 'Your account has been suspended by the administrator.' : 'Akaun anda telah disekat oleh pentadbir sistem.');
+          activeSession = null;
+          localStorage.removeItem(SESSION_DATA_KEY);
+          initApp();
+        }
+      } catch (e) {
+        console.warn('Log aktiviti gagal diselaraskan.');
+      }
+    }
+
+    // Tukar Tab Auth
+    document.getElementById('tabLogin').addEventListener('click', () => {
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabRegister').classList.remove('active');
+      document.getElementById('loginPanel').style.display = 'block';
+      document.getElementById('registerPanel').style.display = 'none';
+      authError.style.display = 'none';
+    });
+
+    document.getElementById('tabRegister').addEventListener('click', () => {
+      document.getElementById('tabRegister').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('registerPanel').style.display = 'block';
+      document.getElementById('loginPanel').style.display = 'none';
+      authError.style.display = 'none';
+    });
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.style.display = 'block';
+    }
+
+    function saveSession() {
+      try {
+        localStorage.setItem(SESSION_DATA_KEY, JSON.stringify(activeSession));
+        return true;
+      } catch {
+        alert(currentLang === 'en' ? 'Browser storage full. Please delete old capsules.' : 'Storan pelayar penuh. Sila padam kapsul lama atau kurangkan saiz lampiran.');
+        return false;
+      }
+    }
+
+    function encodeSessionPayload(sessionObj) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(sessionObj))));
+    }
+
+    function decodeSessionPayload(rawStr) {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(rawStr.trim()))));
+      if (parsed && typeof parsed.username === 'string' && Array.isArray(parsed.capsules)) {
+        return parsed;
+      }
+      throw new Error('Format tidak sah');
+    }
+
+    // LOG MASUK GUNA KOD SESI ATAU KOD KUNCI ADMIN
+    document.getElementById('loginWithCodeBtn').addEventListener('click', async () => {
+      const code = document.getElementById('loginSessionCode').value.trim();
+      if (!code) {
+        showAuthError(currentLang === 'en' ? 'Please paste your Session Code first.' : 'Sila tampal Kod Sesi anda terlebih dahulu.');
+        return;
+      }
+
+      const btn = document.getElementById('loginWithCodeBtn');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = currentLang === 'en' ? 'Verifying...' : 'Mengesahkan...';
+
+      if (code.startsWith('ADMIN-')) {
+        if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('LETAKKAN_WEB_APP_URL')) {
+          showAuthError('Sila sambungkan GAS_WEB_APP_URL terlebih dahulu.');
+          btn.disabled = false;
+          btn.querySelector('span').textContent = t('btnOpenArchive');
+          return;
+        }
+        try {
+          const res = await fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'admin_auth', key: code })
+          });
+          const data = await res.json();
+          if (data.status === 'authorized') {
+            activeAdminKey = code;
+            sessionStorage.setItem(ADMIN_SESSION_KEY, code);
+            document.getElementById('loginSessionCode').value = '';
+            authError.style.display = 'none';
+            renderAdminDashboard(data);
+          } else {
+            showAuthError(currentLang === 'en' ? 'Invalid admin key.' : 'Kod kunci admin tidak sah.');
+          }
+        } catch {
+          showAuthError(currentLang === 'en' ? 'Failed to connect to server.' : 'Gagal menyambung ke pelayan pengesahan.');
+        }
+        btn.disabled = false;
+        btn.querySelector('span').textContent = t('btnOpenArchive');
+        return;
+      }
+
+      try {
+        activeSession = decodeSessionPayload(code);
+        if (!activeSession.lang) activeSession.lang = currentLang || 'ms';
+        currentLang = activeSession.lang;
+        saveSession();
+        document.getElementById('loginSessionCode').value = '';
+        authError.style.display = 'none';
+        initApp();
+      } catch {
+        showAuthError(currentLang === 'en' ? 'Invalid or corrupted session code.' : 'Kod sesi tidak sah atau rosak.');
+      }
+      btn.disabled = false;
+      btn.querySelector('span').textContent = t('btnOpenArchive');
+    });
+
+    // Log Masuk Guna Fail Kunci
+    const keyFileInput = document.getElementById('keyFileInput');
+    document.getElementById('uploadKeyFileBtn').addEventListener('click', () => keyFileInput.click());
+
+    keyFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const content = reader.result.trim();
+          let sessionObj;
+          if (content.startsWith('{')) {
+            const parsed = JSON.parse(content);
+            if (parsed && parsed.username && Array.isArray(parsed.capsules)) {
+              sessionObj = parsed;
+            } else {
+              throw new Error();
+            }
+          } else {
+            sessionObj = decodeSessionPayload(content);
+          }
+          activeSession = sessionObj;
+          if (!activeSession.lang) activeSession.lang = currentLang || 'ms';
+          currentLang = activeSession.lang;
+          saveSession();
+          authError.style.display = 'none';
+          initApp();
+        } catch {
+          showAuthError(currentLang === 'en' ? 'Invalid key file.' : 'Fail kunci tidak sah.');
+        }
+      };
+      reader.readAsText(file);
+      keyFileInput.value = '';
+    });
+
+    // Daftar Profil Baharu (Simpan bahasa pilihan pertama)
+    document.getElementById('registerPanel').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newProfileName').value.trim();
+      const tgId = document.getElementById('regTelegramId').value.trim();
+      if (!name) return;
+
+      activeSession = {
+        username: name,
+        telegramChatId: tgId || '',
+        lang: currentLang || 'ms',
+        avatar: '',
+        createdAt: Date.now(),
+        capsules: []
+      };
+      saveSession();
+      e.target.reset();
+      initApp();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      const msg = currentLang === 'en'
+        ? 'Make sure you have copied your Session Code or downloaded your Key File before logging out. Continue?'
+        : 'Pastikan anda telah menyalin Kod Sesi atau memuat turun Fail Kunci sebelum keluar. Teruskan?';
+      if (!confirm(msg)) return;
+      activeSession = null;
+      localStorage.removeItem(SESSION_DATA_KEY);
+      appScreen.style.display = 'none';
+      authScreen.style.display = 'block';
+    });
+
+    function renderUserAvatar() {
+      const avatarEl = document.getElementById('userAvatar');
+      const previewEl = document.getElementById('settingsAvatarPreview');
+      const initial = activeSession.username.charAt(0).toUpperCase();
+
+      if (activeSession.avatar) {
+        const imgTag = `<img src="${activeSession.avatar}" alt="Avatar" />`;
+        avatarEl.innerHTML = imgTag;
+        previewEl.innerHTML = imgTag;
+      } else {
+        avatarEl.textContent = initial;
+        previewEl.textContent = initial;
+      }
+    }
+
+    function initApp() {
+      if (!activeSession) {
+        authScreen.style.display = 'block';
+        appScreen.style.display = 'none';
+        adminScreen.style.display = 'none';
+        return;
+      }
+
+      currentLang = activeSession.lang || currentLang || 'ms';
+      localStorage.setItem(LANG_PREF_KEY, currentLang);
+
+      authScreen.style.display = 'none';
+      adminScreen.style.display = 'none';
+      langSelectScreen.style.display = 'none';
+      appScreen.style.display = 'flex';
+
+      document.getElementById('displayUsername').textContent = activeSession.username;
+      renderUserAvatar();
+      updateTelegramBadge();
+      applyTranslations();
+      setDefaultDate();
+      renderCapsules();
+      syncUserAnalytics();
+    }
+
+    function updateTelegramBadge() {
+      const badge = document.getElementById('tgStatusBadge');
+      badge.style.display = (activeSession && activeSession.telegramChatId) ? 'inline-flex' : 'none';
+    }
+
+    // =========================================================================
+    // MODAL TETAPAN PROFIL (GAMBAR PROFIL & BAHASA SAHAJA)
+    // =========================================================================
+    const userSettingsModal = document.getElementById('userSettingsModal');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const setLangMsBtn = document.getElementById('setLangMsBtn');
+    const setLangEnBtn = document.getElementById('setLangEnBtn');
+
+    function syncSettingsLanguageTabs() {
+      setLangMsBtn.classList.toggle('active', currentLang === 'ms');
+      setLangEnBtn.classList.toggle('active', currentLang === 'en');
+    }
+
+    document.getElementById('userSettingsBtn').addEventListener('click', () => {
+      renderUserAvatar();
+      syncSettingsLanguageTabs();
+      userSettingsModal.classList.add('open');
+    });
+
+    document.getElementById('changeAvatarBtn').addEventListener('click', () => {
+      avatarFileInput.click();
+    });
+
+    avatarFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      // Mampatkan gambar profil kepada saiz kecil 200px supaya Kod Sesi kekal ringan
+      const compressedAvatar = await compressImage(file, 200, 0.75);
+      activeSession.avatar = compressedAvatar;
+      saveSession();
+      renderUserAvatar();
+      avatarFileInput.value = '';
+    });
+
+    document.getElementById('removeAvatarBtn').addEventListener('click', () => {
+      activeSession.avatar = '';
+      saveSession();
+      renderUserAvatar();
+    });
+
+    setLangMsBtn.addEventListener('click', () => {
+      currentLang = 'ms';
+      activeSession.lang = 'ms';
+      localStorage.setItem(LANG_PREF_KEY, 'ms');
+      saveSession();
+      syncSettingsLanguageTabs();
+      applyTranslations();
+      syncUserAnalytics();
+    });
+
+    setLangEnBtn.addEventListener('click', () => {
+      currentLang = 'en';
+      activeSession.lang = 'en';
+      localStorage.setItem(LANG_PREF_KEY, 'en');
+      saveSession();
+      syncSettingsLanguageTabs();
+      applyTranslations();
+      syncUserAnalytics();
+    });
+
+    document.getElementById('closeUserSettingsModal').addEventListener('click', () => {
+      userSettingsModal.classList.remove('open');
+    });
+
+    // --- TETAPAN TELEGRAM ---
+    const tgModal = document.getElementById('tgModal');
+    const modalTelegramInput = document.getElementById('modalTelegramInput');
+
+    document.getElementById('tgSettingsBtn').addEventListener('click', () => {
+      modalTelegramInput.value = activeSession.telegramChatId || '';
+      tgModal.classList.add('open');
+    });
+
+    document.getElementById('saveTgBtn').addEventListener('click', () => {
+      activeSession.telegramChatId = modalTelegramInput.value.trim();
+      saveSession();
+      updateTelegramBadge();
+      syncUserAnalytics();
+      tgModal.classList.remove('open');
+    });
+
+    document.getElementById('closeTgModal').addEventListener('click', () => {
+      tgModal.classList.remove('open');
+    });
+
+    async function scheduleTelegramNotification(capsule) {
+      if (!activeSession.telegramChatId) return false;
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('LETAKKAN_WEB_APP_URL')) return false;
+
+      try {
+        await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'schedule',
+            id: capsule.id,
+            chatId: activeSession.telegramChatId,
+            username: activeSession.username,
+            title: capsule.title,
+            unlockAt: capsule.unlockAt,
+            formattedDate: formatDate(capsule.unlockAt),
+            siteUrl: window.location.href,
+            lang: activeSession.lang || currentLang || 'ms'
+          })
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // --- PENUKAR PAUTAN SOUNDTRACK ---
+    function parseSoundtrackEmbed(url) {
+      if (!url) return null;
+      const cleanUrl = url.trim();
+
+      const spotifyMatch = cleanUrl.match(/open\.spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/);
+      if (spotifyMatch) {
+        return `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/${spotifyMatch[1]}/${spotifyMatch[2]}?utm_source=generator&theme=0" width="100%" height="80" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+      }
+
+      const ytMatch = cleanUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) {
+        return `<iframe width="100%" height="180" src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }
+
+      return `<div style="padding:0.75rem; font-size:0.8rem;"><a href="${escapeHTML(cleanUrl)}" target="_blank" class="helper-link">${escapeHTML(cleanUrl)}</a></div>`;
+    }
+
+    // --- KAPSUL BERANTAI ---
+    function setChainReply(parentCap) {
+      chainParentCapsule = { id: parentCap.id, title: parentCap.title };
+      document.getElementById('chainParentTitle').textContent = parentCap.title;
+      document.getElementById('chainBanner').style.display = 'flex';
+      document.getElementById('formPanelHeading').textContent = t('chainedCapsuleHeading');
+      document.getElementById('capTitle').value = `Re: ${parentCap.title}`;
+      document.getElementById('capTitle').focus();
+    }
+
+    function clearChainReply() {
+      chainParentCapsule = null;
+      document.getElementById('chainBanner').style.display = 'none';
+      document.getElementById('formPanelHeading').textContent = t('newCapsuleHeading');
+    }
+
+    document.getElementById('cancelChainBtn').addEventListener('click', () => {
+      clearChainReply();
+      document.getElementById('capTitle').value = '';
+    });
+
+    // --- PERAKAM SUARA ---
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordInterval = null;
+    let recordSeconds = 0;
+
+    const recordVoiceBtn = document.getElementById('recordVoiceBtn');
+    const clearVoiceBtn = document.getElementById('clearVoiceBtn');
+    const voiceLabel = document.getElementById('voiceLabel');
+    const voiceTimer = document.getElementById('voiceTimer');
+    const recDot = document.getElementById('recDot');
+    const audioPreviewWrap = document.getElementById('audioPreviewWrap');
+    const voicePreviewPlayer = document.getElementById('voicePreviewPlayer');
+
+    recordVoiceBtn.addEventListener('click', async () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24000 }
+          : undefined;
+
+        mediaRecorder = new MediaRecorder(stream, options);
+        audioChunks = [];
+        recordSeconds = 0;
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(track => track.stop());
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            recordedAudioBase64 = reader.result;
+            voicePreviewPlayer.src = recordedAudioBase64;
+            audioPreviewWrap.style.display = 'flex';
+            clearVoiceBtn.style.display = 'inline-flex';
+            voiceLabel.textContent = currentLang === 'en' ? `Ready (${recordSeconds}s)` : `Rakaman sedia (${recordSeconds}s)`;
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        recDot.style.display = 'inline-block';
+        voiceLabel.textContent = currentLang === 'en' ? 'Recording...' : 'Sedang merakam...';
+        recordVoiceBtn.querySelector('span').textContent = t('btnStop');
+
+        recordInterval = setInterval(() => {
+          recordSeconds++;
+          voiceTimer.textContent = `${recordSeconds}s / ${MAX_RECORD_SECONDS}s`;
+          if (recordSeconds >= MAX_RECORD_SECONDS) stopRecording();
+        }, 1000);
+      } catch {
+        alert(currentLang === 'en' ? 'Microphone access denied.' : 'Akses mikrofon ditolak atau tidak disokong.');
+      }
+    });
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      clearInterval(recordInterval);
+      recDot.style.display = 'none';
+      recordVoiceBtn.querySelector('span').textContent = t('btnRecord');
+    }
+
+    function resetVoiceRecorder() {
+      recordedAudioBase64 = null;
+      audioPreviewWrap.style.display = 'none';
+      clearVoiceBtn.style.display = 'none';
+      voicePreviewPlayer.src = '';
+      voiceLabel.textContent = t('noRecording');
+      voiceTimer.textContent = t('max30Sec');
+    }
+
+    clearVoiceBtn.addEventListener('click', resetVoiceRecorder);
+
+    // --- MUAT NAIK & MAMPAT GAMBAR ---
+    function compressImage(file, maxWidth = 760, quality = 0.7) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const photoInput = document.getElementById('capPhotos');
+    const uploadTrigger = document.getElementById('uploadTrigger');
+    const photoPreviewGrid = document.getElementById('photoPreviewGrid');
+    const photoCounter = document.getElementById('photoCounter');
+
+    uploadTrigger.addEventListener('click', () => {
+      if (selectedPhotos.length >= MAX_PHOTOS) return;
+      photoInput.click();
+    });
+
+    photoInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
+      for (const file of files.slice(0, remainingSlots)) {
+        if (!file.type.startsWith('image/')) continue;
+        const compressed = await compressImage(file);
+        selectedPhotos.push(compressed);
+      }
+      photoInput.value = '';
+      renderPhotoPreviews();
+    });
+
+    window.removeSelectedPhoto = function(index) {
+      selectedPhotos.splice(index, 1);
+      renderPhotoPreviews();
+    };
+
+    function renderPhotoPreviews() {
+      photoCounter.textContent = `${selectedPhotos.length} / ${MAX_PHOTOS}`;
+      photoPreviewGrid.innerHTML = selectedPhotos.map((src, idx) => `
+        <div class="preview-item">
+          <img src="${src}" alt="Preview ${idx + 1}" />
+          <button type="button" class="remove-img-btn" onclick="removeSelectedPhoto(${idx})">
+            <svg style="width:12px;height:12px;fill:currentColor;" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // --- CIPTA KAPSUL ---
+    const capDateInput = document.getElementById('capDate');
+    function setDefaultDate(mins = 60) {
+      const d = new Date(Date.now() + mins * 60000);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      capDateInput.value = d.toISOString().slice(0, 16);
+    }
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.min) setDefaultDate(parseInt(btn.dataset.min, 10));
+        if (btn.dataset.days) setDefaultDate(parseInt(btn.dataset.days, 10) * 1440);
+      });
+    });
+
+    document.getElementById('capsuleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (siteSettings.maintenance) return;
+
+      const title = document.getElementById('capTitle').value.trim();
+      const message = document.getElementById('capMessage').value.trim();
+      const songUrl = document.getElementById('capSongUrl').value.trim();
+      const unlockAt = new Date(capDateInput.value).getTime();
+      const burnAfterReading = document.getElementById('burnToggle').checked;
+
+      if (isNaN(unlockAt) || unlockAt <= Date.now()) {
+        alert(currentLang === 'en' ? 'Please choose a future date and time.' : 'Sila pilih masa pada masa hadapan.');
+        return;
+      }
+
+      const lockBtn = document.getElementById('lockCapBtn');
+      lockBtn.disabled = true;
+      lockBtn.querySelector('span').textContent = t('btnLocking');
+
+      const hasTg = Boolean(activeSession.telegramChatId);
+      const newCap = {
+        id: 'c_' + Date.now(),
+        title,
+        message,
+        songUrl,
+        photos: [...selectedPhotos],
+        audio: recordedAudioBase64,
+        burnAfterReading,
+        telegramScheduled: hasTg,
+        parentCapsule: chainParentCapsule ? { ...chainParentCapsule } : null,
+        createdAt: Date.now(),
+        unlockAt
+      };
+
+      activeSession.capsules.unshift(newCap);
+
+      if (saveSession()) {
+        if (hasTg) await scheduleTelegramNotification(newCap);
+        await syncUserAnalytics();
+        e.target.reset();
+        selectedPhotos = [];
+        renderPhotoPreviews();
+        resetVoiceRecorder();
+        clearChainReply();
+        setDefaultDate();
+        renderCapsules();
+      } else {
+        activeSession.capsules.shift();
+      }
+
+      lockBtn.disabled = false;
+      lockBtn.querySelector('span').textContent = t('btnLockCapsule');
+    });
+
+    // --- PENUKAR PAPARAN & PENAPIS ---
+    const viewGridBtn = document.getElementById('viewGridBtn');
+    const viewTimelineBtn = document.getElementById('viewTimelineBtn');
+    const capsuleListEl = document.getElementById('capsuleList');
+    const timelineViewEl = document.getElementById('timelineView');
+    const archiveFilterBar = document.getElementById('archiveFilterBar');
+
+    viewGridBtn.addEventListener('click', () => {
+      currentView = 'grid';
+      viewGridBtn.classList.add('active');
+      viewTimelineBtn.classList.remove('active');
+      capsuleListEl.style.display = 'flex';
+      archiveFilterBar.style.display = 'flex';
+      timelineViewEl.style.display = 'none';
+      renderCapsules();
+    });
+
+    viewTimelineBtn.addEventListener('click', () => {
+      currentView = 'timeline';
+      viewTimelineBtn.classList.add('active');
+      viewGridBtn.classList.remove('active');
+      capsuleListEl.style.display = 'none';
+      archiveFilterBar.style.display = 'none';
+      timelineViewEl.style.display = 'flex';
+      renderTimeline();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderCapsules();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderCapsules();
+      });
+    });
+
+    function formatDate(ts) {
+      const locale = currentLang === 'en' ? 'en-US' : 'ms-MY';
+      return new Date(ts).toLocaleString(locale, {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function getCountdown(target) {
+      const diff = target - Date.now();
+      if (diff <= 0) return null;
+      return {
+        d: Math.floor(diff / 86400000),
+        h: Math.floor((diff / 3600000) % 24),
+        m: Math.floor((diff / 60000) % 60),
+        s: Math.floor((diff / 1000) % 60)
+      };
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function updateUserStats() {
+      const all = activeSession.capsules || [];
+      const now = Date.now();
+      const ready = all.filter(c => now >= c.unlockAt).length;
+      const locked = all.length - ready;
+      const chained = all.filter(c => Boolean(c.parentCapsule)).length;
+
+      document.getElementById('statTotal').textContent = all.length;
+      document.getElementById('statLocked').textContent = locked;
+      document.getElementById('statReady').textContent = ready;
+      document.getElementById('statChained').textContent = chained;
+      document.getElementById('capCount').textContent = all.length;
+    }
+
+    function renderCapsules() {
+      updateUserStats();
+      const allCaps = activeSession.capsules || [];
+
+      const filtered = allCaps.filter(item => {
+        const isReady = Date.now() >= item.unlockAt;
+        if (currentFilter === 'locked' && isReady) return false;
+        if (currentFilter === 'ready' && !isReady) return false;
+        if (searchQuery) {
+          const inTitle = item.title.toLowerCase().includes(searchQuery);
+          const inMsg = item.message.toLowerCase().includes(searchQuery);
+          if (!inTitle && !inMsg) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        capsuleListEl.innerHTML = `<div class="empty-box">${t('emptyCapsules')}</div>`;
+        return;
+      }
+
+      capsuleListEl.innerHTML = filtered.map(item => {
+        const rem = getCountdown(item.unlockAt);
+        const ready = rem === null;
+        const photoCount = (item.photos && item.photos.length) ? item.photos.length : 0;
+
+        return `
+          <div class="capsule-card ${ready ? 'ready' : ''}">
+            ${item.parentCapsule ? `
+              <div class="chain-ref">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+                <span>${t('followUpTo')} ${escapeHTML(item.parentCapsule.title)}</span>
+              </div>
+            ` : ''}
+
+            <div class="cap-top">
+              <div>
+                <div class="cap-title">${escapeHTML(item.title)}</div>
+                <div class="cap-meta-row">
+                  <span>${t('unlocksOn')} ${formatDate(item.unlockAt)}</span>
+                  ${photoCount > 0 ? `<span class="meta-tag"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg><span>${photoCount}</span></span>` : ''}
+                  ${item.audio ? `<span class="meta-tag"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/></svg></span>` : ''}
+                  ${item.songUrl ? `<span class="meta-tag"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>` : ''}
+                  ${item.telegramScheduled ? `<span class="meta-tag tg"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></span>` : ''}
+                  ${item.burnAfterReading ? `<span class="meta-tag burn"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg></span>` : ''}
+                </div>
+              </div>
+              <span class="badge-status ${ready ? 'ready' : ''}">
+                <span>${ready ? t('statusReady') : t('statusLocked')}</span>
+              </span>
+            </div>
+
+            ${!ready ? `
+              <div class="timer-grid" data-target="${item.unlockAt}">
+                <div class="timer-cell"><strong class="t-d">${rem.d}</strong><span>${t('dayShort')}</span></div>
+                <div class="timer-cell"><strong class="t-h">${String(rem.h).padStart(2,'0')}</strong><span>${t('hourShort')}</span></div>
+                <div class="timer-cell"><strong class="t-m">${String(rem.m).padStart(2,'0')}</strong><span>${t('minShort')}</span></div>
+                <div class="timer-cell"><strong class="t-s">${String(rem.s).padStart(2,'0')}</strong><span>${t('secShort')}</span></div>
+              </div>
+            ` : ''}
+
+            <div class="cap-footer">
+              ${ready ? `
+                <button type="button" class="btn btn-glass" style="padding: 0.45rem 0.85rem; font-size: 0.8rem;" onclick="openReadModal('${item.id}')">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                  <span>${t('btnOpenCap')}</span>
+                </button>
+              ` : ''}
+              <button type="button" class="btn btn-danger-ghost" onclick="deleteCapsule('${item.id}')">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTimeline() {
+      const allCaps = [...(activeSession.capsules || [])].sort((a, b) => a.unlockAt - b.unlockAt);
+      if (allCaps.length === 0) {
+        timelineViewEl.innerHTML = `<div class="empty-box">${t('emptyTimeline')}</div>`;
+        return;
+      }
+
+      const groupedByYear = {};
+      allCaps.forEach(cap => {
+        const year = new Date(cap.unlockAt).getFullYear();
+        if (!groupedByYear[year]) groupedByYear[year] = [];
+        groupedByYear[year].push(cap);
+      });
+
+      timelineViewEl.innerHTML = Object.keys(groupedByYear).sort((a, b) => a - b).map(year => `
+        <div>
+          <div class="timeline-year">${t('yearPrefix')} ${year}</div>
+          ${groupedByYear[year].map(cap => {
+            const ready = Date.now() >= cap.unlockAt;
+            return `
+              <div class="timeline-node">
+                <div>
+                  <div style="font-size:0.88rem; font-weight:500;">${escapeHTML(cap.title)}</div>
+                  <div style="font-size:0.73rem; color:var(--text-muted); margin-top:2px;">${formatDate(cap.unlockAt)}</div>
+                </div>
+                ${ready
+                  ? `<button type="button" class="btn btn-glass" style="padding:0.35rem 0.7rem; font-size:0.75rem;" onclick="openReadModal('${cap.id}')">${t('btnOpenShort')}</button>`
+                  : `<span class="badge-status">${t('statusLocked')}</span>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+    }
+
+    setInterval(() => {
+      if (!activeSession || currentView !== 'grid') return;
+      let refresh = false;
+      document.querySelectorAll('.timer-grid').forEach(el => {
+        const rem = getCountdown(Number(el.dataset.target));
+        if (!rem) {
+          refresh = true;
+        } else {
+          el.querySelector('.t-d').textContent = rem.d;
+          el.querySelector('.t-h').textContent = String(rem.h).padStart(2, '0');
+          el.querySelector('.t-m').textContent = String(rem.m).padStart(2, '0');
+          el.querySelector('.t-s').textContent = String(rem.s).padStart(2, '0');
+        }
+      });
+      if (refresh) renderCapsules();
+    }, 1000);
+
+    // --- MODAL BACA KAPSUL ---
+    window.openReadModal = function(id) {
+      const item = activeSession.capsules.find(c => c.id === id);
+      if (!item || Date.now() < item.unlockAt) return;
+
+      currentReadingCapsule = item;
+      activeBurnCapsuleId = item.burnAfterReading ? item.id : null;
+      document.getElementById('burnWarningBanner').style.display = item.burnAfterReading ? 'flex' : 'none';
+      document.getElementById('replyChainBtn').style.display = item.burnAfterReading ? 'none' : 'inline-flex';
+
+      document.getElementById('readTitle').textContent = item.title;
+      document.getElementById('readMeta').textContent = `${t('createdOn')} ${formatDate(item.createdAt)}`;
+      document.getElementById('readBody').textContent = item.message;
+
+      const stWrap = document.getElementById('readSoundtrackWrap');
+      if (item.songUrl) {
+        stWrap.innerHTML = parseSoundtrackEmbed(item.songUrl);
+        stWrap.style.display = 'block';
+      } else {
+        stWrap.innerHTML = '';
+        stWrap.style.display = 'none';
+      }
+
+      const audioWrap = document.getElementById('readAudioWrap');
+      const audioPlayer = document.getElementById('readAudioPlayer');
+      if (item.audio) {
+        audioPlayer.src = item.audio;
+        audioWrap.style.display = 'block';
+      } else {
+        audioPlayer.src = '';
+        audioWrap.style.display = 'none';
+      }
+
+      const galleryEl = document.getElementById('readGallery');
+      if (item.photos && item.photos.length > 0) {
+        galleryEl.style.display = 'grid';
+        galleryEl.innerHTML = item.photos.map(src => `<img src="${src}" alt="Capsule Photo" onclick="openLightbox('${src}')" />`).join('');
+      } else {
+        galleryEl.style.display = 'none';
+        galleryEl.innerHTML = '';
+      }
+
+      document.getElementById('readModal').classList.add('open');
+    };
+
+    document.getElementById('replyChainBtn').addEventListener('click', () => {
+      if (!currentReadingCapsule) return;
+      const target = currentReadingCapsule;
+      closeReadModalHandler();
+      setChainReply(target);
+    });
+
+    function closeReadModalHandler() {
+      document.getElementById('readAudioPlayer').pause();
+      document.getElementById('readSoundtrackWrap').innerHTML = '';
+      document.getElementById('readModal').classList.remove('open');
+
+      if (activeBurnCapsuleId) {
+        activeSession.capsules = activeSession.capsules.filter(c => c.id !== activeBurnCapsuleId);
+        activeBurnCapsuleId = null;
+        saveSession();
+        renderCapsules();
+        if (currentView === 'timeline') renderTimeline();
+      }
+    }
+
+    document.getElementById('closeReadModal').addEventListener('click', closeReadModalHandler);
+
+    // --- LIGHTBOX ---
+    const lightboxOverlay = document.getElementById('lightboxOverlay');
+    const lightboxImg = document.getElementById('lightboxImg');
+
+    window.openLightbox = function(src) {
+      lightboxImg.src = src;
+      lightboxOverlay.classList.add('open');
+    };
+
+    lightboxOverlay.addEventListener('click', () => {
+      lightboxOverlay.classList.remove('open');
+      lightboxImg.src = '';
+    });
+
+    window.deleteCapsule = function(id) {
+      const msg = currentLang === 'en' ? 'Permanently delete this capsule?' : 'Padam kapsul ini secara kekal?';
+      if (!confirm(msg)) return;
+      activeSession.capsules = activeSession.capsules.filter(c => c.id !== id);
+      saveSession();
+      renderCapsules();
+      if (currentView === 'timeline') renderTimeline();
+    };
+
+    // --- KOD SESI & FAIL KUNCI ---
+    const syncModal = document.getElementById('syncModal');
+
+    document.getElementById('syncBtn').addEventListener('click', () => {
+      document.getElementById('syncCodeOutput').textContent = encodeSessionPayload(activeSession);
+      syncModal.classList.add('open');
+    });
+
+    document.getElementById('copySyncBtn').addEventListener('click', () => {
+      const code = document.getElementById('syncCodeOutput').textContent;
+      navigator.clipboard.writeText(code);
+      const span = document.getElementById('copySyncBtn').querySelector('span');
+      span.textContent = t('btnCopied');
+      setTimeout(() => { span.textContent = t('btnCopyCode'); }, 2000);
+    });
+
+    document.getElementById('downloadKeyBtn').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(activeSession, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = activeSession.username.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      a.href = url;
+      a.download = `capsule_key_${safeName}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('closeSyncModal').addEventListener('click', () => {
+      syncModal.classList.remove('open');
+    });
+
+    // =========================================================================
+    // LOGIK DASHBOARD ADMIN
+    // =========================================================================
+    async function loadAdminData() {
+      if (!activeAdminKey) return;
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'admin_auth', key: activeAdminKey })
+        });
+        const data = await res.json();
+        if (data.status === 'authorized') {
+          renderAdminDashboard(data);
+        } else {
+          adminLogout();
+        }
+      } catch {
+        alert('Gagal memuatkan data admin.');
+      }
+    }
+
+    function renderAdminDashboard(data) {
+      authScreen.style.display = 'none';
+      appScreen.style.display = 'none';
+      langSelectScreen.style.display = 'none';
+      adminScreen.style.display = 'flex';
+
+      const users = data.users || [];
+      const blocked = data.blocked || [];
+      const settings = data.settings || { banner: '', maintenance: false };
+
+      const tgCount = users.filter(u => Boolean(u.chatId)).length;
+      const totalCaps = users.reduce((sum, u) => sum + (Number(u.capsuleCount) || 0), 0);
+
+      document.getElementById('admTotalUsers').textContent = users.length;
+      document.getElementById('admTgUsers').textContent = tgCount;
+      document.getElementById('admTotalCapsules').textContent = totalCaps;
+      document.getElementById('admPendingQueue').textContent = data.pendingQueueCount || 0;
+      document.getElementById('admUserListCount').textContent = users.length;
+
+      document.getElementById('admBannerInput').value = settings.banner || '';
+      document.getElementById('admMaintToggle').checked = Boolean(settings.maintenance);
+
+      renderAdminUsersTable(users, blocked);
+    }
+
+    function renderAdminUsersTable(users, blocked) {
+      const tbody = document.getElementById('admUsersTbody');
+      if (users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Belum ada pengguna direkodkan.</td></tr>`;
+        return;
+      }
+
+      const sorted = [...users].sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+      tbody.innerHTML = sorted.map(u => {
+        const isBlocked = blocked.includes(u.username.toLowerCase());
+        return `
+          <tr>
+            <td style="font-weight:500;">${escapeHTML(u.username)} <span style="font-size:0.7rem; color:var(--text-muted);">(${u.lang === 'en' ? 'EN' : 'BM'})</span></td>
+            <td>${u.capsuleCount || 0}</td>
+            <td>${u.chatId ? `<span style="color:var(--telegram); font-family:monospace;">${escapeHTML(u.chatId)}</span>` : '<span style="color:var(--text-muted);">-</span>'}</td>
+            <td style="color:var(--text-secondary); font-size:0.75rem;">${u.lastActive ? formatDate(u.lastActive) : '-'}</td>
+            <td>
+              <span class="status-pill-sm ${isBlocked ? 'blocked' : 'active'}">
+                ${isBlocked ? 'Disekat' : 'Aktif'}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; gap:0.35rem;">
+                <button type="button" class="btn btn-glass" style="padding:0.28rem 0.55rem; font-size:0.72rem;" onclick="adminUserAction('${escapeHTML(u.username)}', 'toggle_block')">
+                  ${isBlocked ? 'Nyahsekat' : 'Sekat'}
+                </button>
+                <button type="button" class="btn btn-danger-ghost" onclick="adminUserAction('${escapeHTML(u.username)}', 'delete')">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('refreshAdminBtn').addEventListener('click', loadAdminData);
+
+    function adminLogout() {
+      activeAdminKey = null;
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      adminScreen.style.display = 'none';
+      authScreen.style.display = 'block';
+    }
+    document.getElementById('adminLogoutBtn').addEventListener('click', adminLogout);
+
+    document.getElementById('saveAdminSettingsBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveAdminSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const banner = document.getElementById('admBannerInput').value.trim();
+      const maintenance = document.getElementById('admMaintToggle').checked;
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'admin_update_settings',
+            key: activeAdminKey,
+            banner,
+            maintenance
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          siteSettings = data.settings;
+          applyGlobalSettings();
+          alert('Tetapan sistem berjaya dikemas kini.');
+        }
+      } catch {
+        alert('Gagal menyimpan tetapan.');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Tetapan Sistem';
+    });
+
+    document.getElementById('sendBroadcastBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('admBroadcastText').value.trim();
+      if (!msg) return;
+      if (!confirm('Hantar mesej ini kepada semua pengguna Telegram?')) return;
+
+      const btn = document.getElementById('sendBroadcastBtn');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Menghantar...';
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'admin_broadcast',
+            key: activeAdminKey,
+            message: msg
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          document.getElementById('admBroadcastText').value = '';
+          alert(`Siaran berjaya dihantar kepada ${data.sentCount} pengguna Telegram.`);
+        }
+      } catch {
+        alert('Gagal menghantar siaran.');
+      }
+
+      btn.disabled = false;
+      btn.querySelector('span').textContent = 'Hantar Siaran Telegram';
+    });
+
+    window.adminUserAction = async function(targetUsername, subAction) {
+      if (subAction === 'delete' && !confirm(`Padam rekod log pengguna "${targetUsername}"?`)) return;
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'admin_manage_user',
+            key: activeAdminKey,
+            targetUsername,
+            subAction
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          renderAdminUsersTable(data.users || [], data.blocked || []);
+          document.getElementById('admTotalUsers').textContent = (data.users || []).length;
+          document.getElementById('admUserListCount').textContent = (data.users || []).length;
+        }
+      } catch {
+        alert('Tindakan gagal.');
+      }
+    };
+
+    // Mulakan Skrin Pemuatan 20 Saat apabila halaman dibuka
+    startSplashLoader();
+  </script>
+</body>
+</html>
